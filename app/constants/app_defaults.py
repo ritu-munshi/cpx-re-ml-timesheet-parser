@@ -1,0 +1,8 @@
+# Default values for application-wide settings
+
+
+# Batch processing settings
+BATCH_MAX_CONCURRENT_OPERATIONS = 10
+BATCH_OPERATION_TIMEOUT_SECONDS = 30
+BATCH_MAX_ITEMS_PER_REQUEST = 100
+BATCH_SEMAPHORE_TIMEOUT_SECONDS = 60

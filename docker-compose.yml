@@ -1,21 +1,196 @@
-version: '3.8'
 services:
-  app:
+  # Weekly ML Update Service - Automatically updates models with fresh data
+  weekly-ml-updater:
     build:
       context: .
-      target: dev
-    env_file:
-      - .env.example
+      dockerfile: Dockerfile
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    container_name: weekly-ml-updater
+    volumes:
+      - ./ml_models:/app/ml_models:rw
+      - ./app:/app/app:ro
+      - ./data:/app/data:ro
+      - ./scripts:/app/scripts:ro
+    environment:
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_HOST=${DB_HOST:-sqlserver}
+      - DB_PORT=${DB_PORT:-1433}
+      - DB_NAME=${DB_NAME:-dCPX_LanceSoft}
+      - DB_DRIVER=${DB_DRIVER:-ODBC Driver 18 for SQL Server}
+      - DB_TRUST_SERVER_CERTIFICATE=${DB_TRUST_SERVER_CERTIFICATE:-yes}
+      - DB_ENCRYPT=${DB_ENCRYPT:-Optional}
+      - DB_POOL_SIZE=${DB_POOL_SIZE:-5}
+      - DB_MAX_OVERFLOW=${DB_MAX_OVERFLOW:-10}
+      - DB_POOL_TIMEOUT=${DB_POOL_TIMEOUT:-60}
+      - DB_POOL_RECYCLE=${DB_POOL_RECYCLE:-1800}
+      - DB_POOL_PRE_PING=${DB_POOL_PRE_PING:-true}
+      - SECRET_KEY=${SECRET_KEY}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-json}
+    command: >
+      sh -c "
+      echo 'Weekly ML Update Service - Starting scheduler...' &&
+      python scripts/weekly_ml_scheduler.py
+      "
+    restart: unless-stopped
+    profiles:
+      - weekly-updater  # Start with: docker-compose --profile weekly-updater up
+
+  # Optional: ML training service for continuous improvement  
+  ml-trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    container_name: ml-trainer
+    # ml-trainer only needs to expose metrics; API will be served by `ml-app`
     ports:
-      - "8000:8000"
+      - "${METRICS_PORT:-9090}:9090"
     volumes:
       - ./ml_models:/app/ml_models
-    depends_on:
-      - db
-  db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+      - ./ml_feedback:/app/ml_feedback
+      - ./app:/app/app
     environment:
-      SA_PASSWORD: "YourStrong!Passw0rd"
-      ACCEPT_EULA: "Y"
+      - ML_MODEL_DIR=/app/ml_models
+      - ML_FEEDBACK_DIR=/app/ml_feedback
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_HOST=${DB_HOST:-sqlserver}
+      - DB_PORT=${DB_PORT:-1433}
+      - DB_NAME=${DB_NAME:-dCPX_LanceSoft}
+      - DB_DRIVER=${DB_DRIVER:-ODBC Driver 18 for SQL Server}
+      - DB_TRUST_SERVER_CERTIFICATE=${DB_TRUST_SERVER_CERTIFICATE:-yes}
+      - DB_ENCRYPT=${DB_ENCRYPT:-Optional}
+      - DB_POOL_SIZE=${DB_POOL_SIZE:-5}
+      - DB_MAX_OVERFLOW=${DB_MAX_OVERFLOW:-10}
+      - DB_POOL_TIMEOUT=${DB_POOL_TIMEOUT:-60}
+      - DB_POOL_RECYCLE=${DB_POOL_RECYCLE:-1800}
+      - DB_POOL_PRE_PING=${DB_POOL_PRE_PING:-true}
+      - SECRET_KEY=${SECRET_KEY}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-json}
+      - LOG_DIR=${LOG_DIR:-logs}
+      - LOG_FILE_MAX_SIZE_MB=${LOG_FILE_MAX_SIZE_MB:-10}
+      - LOG_FILE_BACKUP_COUNT=${LOG_FILE_BACKUP_COUNT:-5}
+      - ENABLE_OTEL_EXPORT=${ENABLE_OTEL_EXPORT:-false}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-cpx-re-mltimesheet-parser}
+      - OTEL_TRACES_SAMPLER=${OTEL_TRACES_SAMPLER:-always_on}
+      - OTEL_METRICS_EXPORTER=${OTEL_METRICS_EXPORTER:-otlp}
+      - METRICS_PORT=9090
+      - METRICS_ENABLED=${METRICS_ENABLED:-true}
+      - CORS_ENABLED=${CORS_ENABLED:-false}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:5173}
+      - CORS_METHODS=${CORS_METHODS:-GET,POST,PUT,DELETE,OPTIONS}
+      - CORS_HEADERS=${CORS_HEADERS:-*}
+      - CORS_CREDENTIALS=${CORS_CREDENTIALS:-true}
+      - RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED:-false}
+      - RATE_LIMIT_REQUESTS=${RATE_LIMIT_REQUESTS:-5}
+      - RATE_LIMIT_WINDOW_SECONDS=${RATE_LIMIT_WINDOW_SECONDS:-60}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4317}
+      - REDIS_HOST=${REDIS_HOST:-redis}
+      - REDIS_PORT=6379
+      - DEFAULT_PAGE_SIZE=${DEFAULT_PAGE_SIZE:-10}
+      - MAX_PAGE_SIZE=${MAX_PAGE_SIZE:-100}
+      - MIN_PAGE_SIZE=${MIN_PAGE_SIZE:-1}
+      #- AZURE_BLOB_CONNECTION_STRING=${AZURE_BLOB_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;}
+      #- AZURE_BLOB_CONTAINER_NAME=${AZURE_BLOB_CONTAINER_NAME:-timesheet}
+      - AZURITE_HOST_PORT=${AZURITE_HOST_PORT:-127.0.0.1:10000}
+      - AZURE_CORS_ORIGINS=${AZURE_CORS_ORIGINS:-http://localhost:5173}
+      - AZURE_CORS_METHODS=${AZURE_CORS_METHODS:-PUT,GET}
+      - AZURE_CORS_HEADERS=${AZURE_CORS_HEADERS:-*}
+      - AZURE_EXPOSED_HEADERS=${AZURE_EXPOSED_HEADERS:-x-ms-blob-type,x-ms-meta-*}
+      - AZURE_CORS_MAX_AGE_SECONDS=${AZURE_CORS_MAX_AGE_SECONDS:-3600}
+      - USE_ML_PARSER=${USE_ML_PARSER:-true}
+      - ML_CONFIDENCE_THRESHOLD=${ML_CONFIDENCE_THRESHOLD:-0.6}
+      - FALLBACK_TO_REGEX=${FALLBACK_TO_REGEX:-true}
+      - SPACY_MODEL=${SPACY_MODEL:-en_core_web_sm}
+      - ML_PARSER_STRATEGY=${ML_PARSER_STRATEGY:-ml_primary}
+      - BATCH_MAX_CONCURRENT_OPERATIONS=${BATCH_MAX_CONCURRENT_OPERATIONS:-10}
+      - BATCH_OPERATION_TIMEOUT_SECONDS=${BATCH_OPERATION_TIMEOUT_SECONDS:-30}
+      - BATCH_MAX_ITEMS_PER_REQUEST=${BATCH_MAX_ITEMS_PER_REQUEST:-100}
+      - BATCH_SEMAPHORE_TIMEOUT_SECONDS=${BATCH_SEMAPHORE_TIMEOUT_SECONDS:-60}
+      - DB_ECHO=${DB_ECHO:-False}
+      - VISION_KEY=${VISION_KEY}
+      - VISION_ENDPOINT=${VISION_ENDPOINT:-https://dev-ai-lancesoft.cognitiveservices.azure.com/}
+    command: >
+      sh -c "
+      echo 'ML Training Service - Comprehensive Model Retraining...' &&
+      while true; do
+        python -m ml_training.trainer --model-dir ml_models --feedback-dir ml_feedback --quiet
+        echo 'Comprehensive retraining complete. Sleeping for 1 hour...'
+        sleep 3600
+      done
+      "
+  # depends_on:
+  #   - ml-app
+    profiles:
+      - ml-training  # Only start with: docker-compose --profile ml-training up
+
+  # Application service that serves the FastAPI API and loads trained models
+  ml-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ml-app
+    depends_on:
+      sqlserver:
+        condition: service_healthy
     ports:
-      - "1433:1433"
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - ./ml_models:/app/ml_models:rw
+      - ./app:/app/app:ro
+    environment:
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_HOST=${DB_HOST:-sqlserver}
+      - DB_PORT=${DB_PORT:-1433}
+      - DB_NAME=${DB_NAME:-dCPX_LanceSoft}
+      - DB_DRIVER=${DB_DRIVER:-ODBC Driver 18 for SQL Server}
+      - SECRET_KEY=${SECRET_KEY}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+    command: >
+      sh -c "uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8000/health || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sql_dev
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD}
+      - MSSQL_PID=Developer
+    ports:
+      - "${DB_PORT:-1433}:1433"
+    volumes:
+      - sql_volume:/var/opt/mssql
+    restart: unless-stopped
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${DB_PASSWORD}" -C -Q "SELECT 1" -b -o /dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  redis_auth_data:
+    # driver: local
+    # external: true
+    # name: cpx-re-workflow-service_redis_auth_data
+  redis_data:
+    # driver: local
+    # external: true
+    # name: cpx-re-workflow-service_redis_data
+  sql_volume:
+    external: true
+    name: cpx-re-timesheet-service_sql_volume
