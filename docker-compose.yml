@@ -50,7 +50,7 @@ services:
     container_name: ml-trainer
     # ml-trainer only needs to expose metrics; API will be served by `ml-app`
     ports:
-      - "${METRICS_PORT:-9090}:9090"
+      - "${METRICS_PORT:-9098}:9090"
     volumes:
       - ./ml_models:/app/ml_models
       - ./ml_feedback:/app/ml_feedback
@@ -116,8 +116,8 @@ services:
       - BATCH_MAX_ITEMS_PER_REQUEST=${BATCH_MAX_ITEMS_PER_REQUEST:-100}
       - BATCH_SEMAPHORE_TIMEOUT_SECONDS=${BATCH_SEMAPHORE_TIMEOUT_SECONDS:-60}
       - DB_ECHO=${DB_ECHO:-False}
-      - VISION_KEY=${VISION_KEY}
-      - VISION_ENDPOINT=${VISION_ENDPOINT:-https://dev-ai-lancesoft.cognitiveservices.azure.com/}
+      - AZURE_AI_VISION_KEY=${AZURE_AI_VISION_KEY}
+      - AZURE_AI_VISION_ENDPOINT=${AZURE_AI_VISION_ENDPOINT}
     command: >
       sh -c "
       echo 'ML Training Service - Comprehensive Model Retraining...' &&
@@ -142,7 +142,7 @@ services:
       sqlserver:
         condition: service_healthy
     ports:
-      - "${APP_PORT:-8000}:8000"
+      - "${APP_PORT:-8001}:8000"
     volumes:
       - ./ml_models:/app/ml_models:rw
       - ./app:/app/app:ro

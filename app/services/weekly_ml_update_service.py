@@ -34,6 +34,8 @@ from data.worker_names_data import get_worker_name_training_data
 from data.hours_patterns_data import get_hours_training_data
 from data.date_patterns_data import get_date_training_data
 from data.client_names_data import get_client_name_training_data
+from data.time_patterns_data import get_time_training_data
+from .training_data_archive_service import TrainingDataArchiveService
 
 logger = structlog.get_logger("app.services.weekly_ml_update")
 
@@ -43,10 +45,19 @@ class WeeklyMLUpdateService:
     Updates binary confidence models with current workers and companies
     """
     
-    def __init__(self, model_dir: str = "ml_models"):
+    def __init__(self, model_dir: str = "ml_models", enable_archiving: bool = True):
         self.logger = logger
         self.model_dir = Path(model_dir)
         self.model_dir.mkdir(exist_ok=True)
+        
+        # Initialize archiving service if enabled
+        self.enable_archiving = enable_archiving
+        if self.enable_archiving:
+            self.archive_service = TrainingDataArchiveService()
+            self.logger.info("Training data archiving enabled")
+        else:
+            self.archive_service = None
+            self.logger.info("Training data archiving disabled")
         
     async def run_weekly_update(self) -> Dict[str, Any]:
         """
@@ -69,13 +80,41 @@ class WeeklyMLUpdateService:
             # Step 4: Backup old models and deploy new ones
             deployment_results = await self._deploy_updated_models()
             
-            # Step 5: Generate update report
+            # Step 5: Archive training data and results (if enabled)
+            archive_results = None
+            if self.enable_archiving and self.archive_service:
+                try:
+                    # Archive weekly snapshot
+                    week_id = datetime.now().strftime("%Y_W%U")
+                    archive_results = {
+                        "snapshot_path": await self.archive_service.archive_weekly_snapshot(
+                            fresh_data, combined_data, training_results, week_id
+                        ),
+                        "changes_path": await self.archive_service.archive_incremental_changes(
+                            fresh_data, week_id
+                        ),
+                        "lineage_path": await self.archive_service.archive_model_lineage(
+                            f"weekly_{week_id}",
+                            f"hash_{hash(str(combined_data))}", 
+                            {"fresh_data": fresh_data, "combined_data_stats": {
+                                k: len(v) for k, v in combined_data.items()
+                            }},
+                            training_results
+                        )
+                    }
+                    self.logger.info("Training data archived successfully", week=week_id)
+                except Exception as archive_error:
+                    self.logger.error("Failed to archive training data", error=str(archive_error))
+                    archive_results = {"error": str(archive_error)}
+            
+            # Step 6: Generate update report
             update_summary = {
                 "update_date": update_start.isoformat(),
                 "duration_minutes": (datetime.now() - update_start).total_seconds() / 60,
                 "fresh_data_stats": fresh_data,
                 "training_results": training_results,
                 "deployment_results": deployment_results,
+                "archive_results": archive_results,
                 "status": "success"
             }
             
@@ -220,6 +259,7 @@ class WeeklyMLUpdateService:
             base_hours_data = get_hours_training_data()
             base_date_data = get_date_training_data()
             base_client_data = get_client_name_training_data()
+            base_time_data = get_time_training_data()
             
             # Generate fresh training data from active workers
             fresh_worker_data = self._generate_worker_training_data(fresh_data["active_workers"])
@@ -230,12 +270,14 @@ class WeeklyMLUpdateService:
                 "worker_name_data": base_worker_data + fresh_worker_data,
                 "hours_data": base_hours_data,  # Hours patterns don't change much
                 "date_data": base_date_data,    # Date patterns don't change much
-                "client_name_data": base_client_data + fresh_client_data
+                "client_name_data": base_client_data + fresh_client_data,
+                "time_data": base_time_data     # Time patterns don't change much
             }
             
             self.logger.info("Training data combined",
                            worker_samples=len(combined_data["worker_name_data"]),
                            client_samples=len(combined_data["client_name_data"]),
+                           time_samples=len(combined_data["time_data"]),
                            fresh_worker_samples=len(fresh_worker_data),
                            fresh_client_samples=len(fresh_client_data))
             
@@ -367,6 +409,11 @@ class WeeklyMLUpdateService:
                     "data_key": "client_name_data",
                     "model": RandomForestClassifier(n_estimators=100, random_state=42),
                     "description": "Binary classifier for client name detection"
+                },
+                "time_classifier": {
+                    "data_key": "time_data",
+                    "model": LogisticRegression(random_state=42, max_iter=1000),
+                    "description": "Binary classifier for time pattern detection"
                 }
             }
             
@@ -440,6 +487,7 @@ class WeeklyMLUpdateService:
                 "hours_classifier.pkl", 
                 "date_classifier.pkl",
                 "client_name_classifier.pkl",
+                "time_classifier.pkl",
                 "vectorizer.pkl"
             ]
             
@@ -459,6 +507,7 @@ class WeeklyMLUpdateService:
                 "hours_classifier_temp.pkl": "hours_classifier.pkl",
                 "date_classifier_temp.pkl": "date_classifier.pkl", 
                 "client_name_classifier_temp.pkl": "client_name_classifier.pkl",
+                "time_classifier_temp.pkl": "time_classifier.pkl",
                 "vectorizer_temp.pkl": "vectorizer.pkl"
             }
             

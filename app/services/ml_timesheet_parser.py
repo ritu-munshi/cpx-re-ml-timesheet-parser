@@ -62,14 +62,14 @@ class MLTimesheetParser:
         # Initialize production ML extractor
         self.production_ml_extractor = None
         try:
-            logger.info("🤖 Initializing Production ML Extractor...")
+            logger.info(" Initializing Production ML Extractor...")
             self.production_ml_extractor = ProductionMLExtractor(model_dir="ml_models")
             if self.production_ml_extractor.is_loaded:
-                logger.info("✅ Production ML Extractor loaded successfully")
+                logger.info(" Production ML Extractor loaded successfully")
             else:
-                logger.warning("⚠ Production ML Extractor failed to load models")
+                logger.warning(" Production ML Extractor failed to load models")
         except Exception as e:
-            logger.error(f"❌ Failed to initialize Production ML Extractor: {e}")
+            logger.error(f" Failed to initialize Production ML Extractor: {e}")
             self.production_ml_extractor = None
         
         self._initialize_models()
@@ -232,15 +232,15 @@ class MLTimesheetParser:
     def parse_timesheet_ml(self, text: str) -> TimesheetData:
         """Main ML-based parsing method"""
         try:
-            logger.info(f"🚀 Starting ML timesheet parsing...")
+            logger.info(f" Starting ML timesheet parsing...")
             
             # Try production ML extractor first if available
             if self.production_ml_extractor and self.production_ml_extractor.is_loaded:
-                logger.info(f"🎯 Using Production ML Extractor for parsing...")
+                logger.info(f" Using Production ML Extractor for parsing...")
                 
                 # Split text into lines for production ML extractor
                 text_lines = [line.strip() for line in text.split('\n') if line.strip()]
-                logger.info(f"📝 Processing {len(text_lines)} text lines with Production ML")
+                logger.info(f" Processing {len(text_lines)} text lines with Production ML")
                 
                 # Use production ML extractor
                 ml_results = self.production_ml_extractor.extract_from_vision_text(text_lines)
@@ -252,11 +252,11 @@ class MLTimesheetParser:
                 
                 if ml_results.get('worker_names'):
                     worker_name = ml_results['worker_names'][0]['text']
-                    logger.info(f"✅ Production ML extracted worker: '{worker_name}' (conf: {ml_results['worker_names'][0]['confidence']:.3f})")
+                    logger.info(f" Production ML extracted worker: '{worker_name}' (conf: {ml_results['worker_names'][0]['confidence']:.3f})")
                 
                 if ml_results.get('client_names'):
                     client_name = ml_results['client_names'][0]['text']
-                    logger.info(f"✅ Production ML extracted client: '{client_name}' (conf: {ml_results['client_names'][0]['confidence']:.3f})")
+                    logger.info(f" Production ML extracted client: '{client_name}' (conf: {ml_results['client_names'][0]['confidence']:.3f})")
                 
                 # Extract dates for date range
                 start_date = ""
@@ -266,7 +266,7 @@ class MLTimesheetParser:
                     if dates:
                         start_date = dates[0]
                         end_date = dates[-1] if len(dates) > 1 else dates[0]
-                        logger.info(f"✅ Production ML extracted date range: {start_date} to {end_date}")
+                        logger.info(f Production ML extracted date range: {start_date} to {end_date}")
                 
                 # Build entries from ML results
                 if ml_results.get('times') or ml_results.get('hours'):
@@ -277,13 +277,13 @@ class MLTimesheetParser:
                         'confidence': ml_results.get('confidence_scores', {}).get('total_items_found', 0) / 10.0  # Normalize to 0-1
                     }
                     entries.append(entry)
-                    logger.info(f"✅ Production ML created entry with {len(entry['times'])} times and {len(entry['hours'])} hours")
+                    logger.info(f" Production ML created entry with {len(entry['times'])} times and {len(entry['hours'])} hours")
                 
                 # Calculate overall confidence from ML results
                 confidence = ml_results.get('confidence_scores', {}).get('total_items_found', 0) / 20.0  # Normalize to 0-1
                 confidence = min(confidence, 1.0)  # Cap at 1.0
                 
-                logger.info(f"🎯 Production ML parsing complete - confidence: {confidence:.3f}")
+                logger.info(f"Production ML parsing complete - confidence: {confidence:.3f}")
                 
                 return TimesheetData(
                     worker_name=worker_name,
@@ -294,7 +294,7 @@ class MLTimesheetParser:
                     confidence_score=confidence
                 )
             else:
-                logger.warning(f"⚠ Production ML Extractor not available, falling back to legacy ML parsing")
+                logger.warning(f"Production ML Extractor not available, falling back to legacy ML parsing")
             
             # Fallback to legacy ML parsing if production ML not available
             # Preprocess text

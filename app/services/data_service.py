@@ -412,7 +412,7 @@ class BatchService:
                 logger.error(error_message)
                 
                 # Update batch document with failure status
-                await db.execute(
+                update_result = await db.execute(
                     update(TimesheetBatchDocument)
                     .where(TimesheetBatchDocument.document_id == document.document_id)
                     .values(
@@ -421,6 +421,7 @@ class BatchService:
                         completed_on=datetime.utcnow(),
                     )
                 )
+                update_result.close()  # Explicitly close the result
                 await db.commit()
                 return False
 
@@ -474,7 +475,7 @@ class BatchService:
                 logger.error(error_message)
                 
                 # Update batch document with failure status
-                await db.execute(
+                update_result = await db.execute(
                     update(TimesheetBatchDocument)
                     .where(TimesheetBatchDocument.document_id == document.document_id)
                     .values(
@@ -483,6 +484,7 @@ class BatchService:
                         completed_on=datetime.utcnow(),
                     )
                 )
+                update_result.close()  # Explicitly close the result
                 await db.commit()
                 return False
 
@@ -524,7 +526,7 @@ class BatchService:
                     logger.error(f"Timesheet creation failed: {error_message}")
 
                     # Update batch document with failure status within a transaction
-                    await db.execute(
+                    update_result = await db.execute(
                         update(TimesheetBatchDocument)
                         .where(
                             TimesheetBatchDocument.document_id == document.document_id
@@ -535,6 +537,7 @@ class BatchService:
                             completed_on=datetime.utcnow(),
                         )
                     )
+                    update_result.close()  # Explicitly close the result
                     await db.commit()
                     # project_id = 1439
                     return False
@@ -578,7 +581,7 @@ class BatchService:
                     logger.error(f"Validation error in TimesheetCreate: {str(e)}")
 
                     # Update the batch document with failure status
-                    await db.execute(
+                    update_result = await db.execute(
                         update(TimesheetBatchDocument)
                         .where(
                             TimesheetBatchDocument.document_id == document.document_id
@@ -589,6 +592,7 @@ class BatchService:
                             completed_on=datetime.utcnow(),
                         )
                     )
+                    update_result.close()  # Explicitly close the result
                     await db.commit()
                     return False
 
@@ -602,7 +606,7 @@ class BatchService:
                         f"Timesheet created successfully: {result.timesheet_no}"
                     )
                     # Update batch document within a transaction
-                    await db.execute(
+                    update_result = await db.execute(
                         update(TimesheetBatchDocument)
                         .where(
                             TimesheetBatchDocument.document_id == document.document_id
@@ -614,12 +618,13 @@ class BatchService:
                             completed_on=datetime.utcnow(),
                         )
                     )
+                    update_result.close()  # Explicitly close the result
                     await db.commit()
                     return True
                 else:
                     logger.error(f"Timesheet creation failed: {result.message}")
                     # Update batch document with failure status within a transaction
-                    await db.execute(
+                    update_result = await db.execute(
                         update(TimesheetBatchDocument)
                         .where(
                             TimesheetBatchDocument.document_id == document.document_id
@@ -630,13 +635,14 @@ class BatchService:
                             completed_on=datetime.utcnow(),
                         )
                     )
+                    update_result.close()  # Explicitly close the result
                     await db.commit()
                     return False
 
             except Exception as e:
                 logger.error(f"Error creating timesheet: {str(e)}")
                 # Update batch document with failure status
-                await db.execute(
+                update_result = await db.execute(
                     update(TimesheetBatchDocument)
                     .where(TimesheetBatchDocument.document_id == document.document_id)
                     .values(
@@ -645,6 +651,7 @@ class BatchService:
                         completed_on=datetime.utcnow(),
                     )
                 )
+                update_result.close()  # Explicitly close the result
                 await db.commit()
                 return False
 
@@ -652,7 +659,7 @@ class BatchService:
             logger.error(f"Document processing failed: {str(e)}", exc_info=True)
             # Update batch document with failure status within a transaction
             try:
-                await db.execute(
+                update_result = await db.execute(
                     update(TimesheetBatchDocument)
                     .where(TimesheetBatchDocument.document_id == document_id)
                     .values(
@@ -662,6 +669,7 @@ class BatchService:
                         completed_on=datetime.utcnow(),
                     )
                 )
+                update_result.close()  # Explicitly close the result
                 await db.commit()
             except Exception as ex:
                 logger.error(f"Failed to update document status: {str(ex)}")

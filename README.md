@@ -18,9 +18,21 @@
 ## How Training Works
 
 - The ML trainer service runs a loop that retrains models every hour using feedback and training data.
+- **Weekly Updates**: The service also performs weekly updates with fresh database data (active workers/companies).
 - Training script: `train_models_docker.py` (located in the container, uses `ml_models` and `ml_feedback` folders).
 - You can add new feedback data to `ml_feedback/` and new training data to `ml_models/`.
 - The service will automatically pick up new data and retrain the models.
+
+## Historical Data Archiving
+
+**NEW FEATURE**: Training data is now archived to preserve historical information.
+
+- **Problem Solved**: When NEW2 data arrives, NEW1 data is preserved in archives (not lost)
+- **Archive Location**: `training_data_archive/` directory
+- **Configuration**: Set `ARCHIVE_ENABLED=true` in environment variables
+- **Management**: Use `python scripts/manage_training_archives.py` for archive operations
+
+For complete details, see [Training Data Archiving Guide](docs/training_data_archiving_guide.md).
 
 ## How to Teach the Model
 
@@ -29,10 +41,19 @@
 	- Place new training data in `ml_models/`.
 2. **Wait for the next training cycle:**
 	- The service retrains every hour automatically.
+	- Weekly updates happen automatically via scheduler.
 	- You can also manually trigger training by running the training script inside the container:
 	  ```bash
 	  docker exec ml-trainer python train_models_docker.py --model-dir ml_models --feedback-dir ml_feedback --quiet
 	  ```
+
+## API Endpoints
+
+- **Weekly Updates**: `POST /api/v1/training/weekly-update` - Trigger weekly model update
+- **Training Status**: `GET /api/v1/training/status` - Check training status
+- **Weekly Status**: `GET /api/v1/training/weekly-status` - Check weekly update system
+- **Data Management**: `GET /api/v1/data/active-workers` - View active workers
+- **Data Management**: `GET /api/v1/data/active-companies` - View active companies
 
 ## Stopping the Services
 
@@ -41,6 +62,10 @@ docker-compose down
 ```
 
 ---
-For more details, see the documentation or ask for specific usage examples.
+For more details, see the documentation:
+- [Training Data Archiving Guide](docs/training_data_archiving_guide.md)
+- [Weekly ML Update Guide](docs/weekly_ml_update_guide.md)
+- [API Reference](docs/api_reference.md)
+
 # cpx-re-ml-timesheet-parser
 Repo for training ml data according to hours and names

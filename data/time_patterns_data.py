@@ -371,6 +371,134 @@ TIME_PATTERNS = [
     "Emergency Call: 11:45 PM",
     "Standby: 22:00-06:00",
     "On-call: 18:00-08:00",
+    
+    # ===== HEALTHCARE/MEDICAL TIMESHEET PATTERNS =====
+    # Ohio State University Wexner Medical Center style patterns
+    "08:00 - 17:13",  # Exact pattern from your data
+    "08:00 - 17:47",  # Exact pattern from your data
+    "08:00 - 18:00",  # Exact pattern from your data
+    "08:00 - 16:30",
+    "07:30 - 16:00",
+    "09:00 - 17:30",
+    "10:00 - 18:30",
+    "11:00 - 19:00",
+    "06:30 - 15:00",
+    "07:00 - 15:30",
+    
+    # With dates and hours context (like your WORKED patterns)
+    "May 11 WORKED 49.00 hrs",
+    "May 12 WORKED 8.0 hrs", 
+    "May 13 WORKED 9.75 hrs",
+    "May 14 WORKED 10.00 hrs",
+    "May 15 WORKED 9.25 hrs",
+    "Jun 15 WORKED 8.5 hrs",
+    "Jul 20 WORKED 7.75 hrs",
+    "Aug 10 WORKED 12.0 hrs",
+    
+    # Hours patterns with specific values from your data
+    "9.75 hrs",
+    "10.00 hrs", 
+    "9.25 hrs",
+    "49.00 hrs",
+    "8.0 hours per day",
+    "40.0 hours total",
+    "0.00 hrs",
+    "11.95 hrs",
+    "12.5 hrs",
+    "7.25 hrs",
+    
+    # Multiple time ranges in sequence
+    "08:00 - 17:13 Regular",
+    "08:00 - 17:47 08:00 - 18:00",
+    "08:00 - 18:00 08:00 - 18:00",
+    "Regular 08:00 - 17:13",
+    "ASSISTANT Regular 08:00 - 17:13",
+    
+    # Complex medical scheduling patterns
+    "CC99802 | EXECUTIVE ASSISTANT Regular 08:00 - 17:13",
+    "Regular Lunch 0.00 hrs Regular",
+    "Charge 0.00 hrs 08:00 - 17:47",
+    "Call Back Orientation On-Call 0.00 hrs",
+    "Missed Meal 0.00 hrs",
+    "Guaranteed 0.00 hr",
+    
+    # Department/unit specific patterns
+    "Center 8.0 hours",
+    "EXECUTIVE ASSISTANT 9.75 hrs",
+    "Non-Clinical 10.00 hrs",
+    "Ohio State University Wexner Medical Center",
+    
+    # Weekly schedule patterns
+    "Monday through Friday: 8.0 hours per day",
+    "Weekend: Not scheduled",
+    "Week: May 11 - May 17, 2025",
+    "Week ending: May 17, 2025",
+    "Timesheet for the week ending: May 17, 2025",
+    
+    # Approval and signature time patterns
+    "Approved Sunday Monday Tuesday Wednesday Thursday Friday",
+    "Time In/Time Out",
+    "Time Worked",
+    "Total Hours: 40.0",
+    "Overtime: 0.0",
+    "Sick Leave: 0.0", 
+    "Vacation: 0.0",
+    
+    # Day-specific time patterns
+    "Sunday May 11",
+    "Monday May 12", 
+    "Tuesday May 13",
+    "Wednesday May 14",
+    "Thursday May 15",
+    "Friday May 16",
+    "Saturday May 17",
+    
+    # Time ranges with day context
+    "Monday: 08:00 - 16:30",
+    "Tuesday: 07:30 - 16:00", 
+    "Wednesday: 08:00 - 17:00",
+    "Thursday: 08:15 - 16:45",
+    "Friday: 07:45 - 16:15",
+    "Saturday: 09:00 - 17:00",
+    "Sunday: 10:00 - 18:00",
+    
+    # Medical facility specific times
+    "Shift Start: 07:00",
+    "Shift End: 19:00",
+    "Report Time: 06:45",
+    "Clock Out: 19:15",
+    "Bedside Time: 08:00-17:00",
+    "Patient Care: 07:30-16:30",
+    "Clinical Hours: 08:00-20:00",
+    "Non-Clinical: 09:00-17:00",
+    
+    # Break and meal patterns for healthcare
+    "Break 1: 10:00-10:15",
+    "Lunch: 12:00-13:00", 
+    "Break 2: 15:00-15:15",
+    "Meal Period: 12:30-13:30",
+    "Rest Break: 14:30-14:45",
+    
+    # On-call and emergency patterns  
+    "On-Call Start: 17:00",
+    "On-Call End: 07:00",
+    "Call-In: 02:15 AM",
+    "Emergency Response: 23:45",
+    "Mandatory Overtime: 16:00-20:00",
+    
+    # Float pool and PRN patterns
+    "Float: 07:00-19:00",
+    "PRN: 15:00-23:00", 
+    "Per Diem: 08:00-16:00",
+    "Relief: 11:00-23:00",
+    "Cover: 19:00-07:00",
+    
+    # Training and orientation time
+    "Orientation: 08:00-17:00",
+    "Training: 09:00-16:00",
+    "Competency: 10:00-12:00",
+    "Education: 13:00-15:00",
+    "Skills Day: 08:00-16:00",
 ]
 
 # Negative examples for time classifier
@@ -390,6 +518,67 @@ TIME_NEGATIVE_EXAMPLES = [
     "Week Ending",
     "Pay Period",
     "timesheet for",
+    
+    # Healthcare-specific non-time text
+    "ADIDAS Group Services Limited",
+    "Ohio State University Wexner Medical Center",
+    "Employee Number: 12345",
+    "Department: Center", 
+    "Robert Reeves",
+    "Alexis Broomes",
+    "To Timecar",
+    "EXECUTIVE ASSISTANT",
+    "CC99802",
+    "Non-Clinical",
+    "Approved",
+    "Signature:",
+    "Date:",
+    "Employee:",
+    
+    # Job codes and descriptions (not times)
+    "Job Code",
+    "Position",
+    "Title",
+    "Department",
+    "Unit",
+    "Facility",
+    "Location",
+    "Manager",
+    "Supervisor",
+    
+    # Administrative text
+    "Instructions",
+    "Submit by",
+    "Approval required",
+    "Review",
+    "Print",
+    "Save", 
+    "Email",
+    "Fax",
+    "Phone",
+    "Address",
+    
+    # Numbers that aren't times
+    "Employee ID",
+    "Badge Number",
+    "Account Number",
+    "Cost Center",
+    "12345",
+    "67890",
+    "Page 1 of 2",
+    "Version 1.0",
+    "Form 123",
+    
+    # Text that might be confused with time
+    "Regular Rate",
+    "Overtime Rate", 
+    "Total Pay",
+    "Gross Pay",
+    "Net Pay",
+    "Deductions",
+    "Benefits",
+    "PTO Balance",
+    "Sick Balance",
     
     # Hours entries (not times)
     "Hours:",
