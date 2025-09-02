@@ -1,17 +1,10 @@
 from fastapi import APIRouter, Depends, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_db
-from app.services.ml_training_service import MLTrainingService
 from app.services.weekly_ml_update_service import WeeklyMLUpdateService
 from typing import Dict, Any
 
 router = APIRouter()
-
-@router.post("/update-models")
-async def update_models(db: AsyncSession = Depends(get_db)):
-    service = MLTrainingService()
-    await service.train_models(db)
-    return {"status": "training started"}
 
 @router.post("/weekly-update")
 async def trigger_weekly_update(background_tasks: BackgroundTasks):
